@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --panel: #12121a;
+      --border: #1e1e2e;
+      --accent: #00ffe7;
+      --accent2: #ff2d78;
+      --accent3: #a259ff;
+      --text: #e0ffe9;
+      --muted: #3a3a5c;
+      --btn-bg: #16162a;
+      --btn-hover: #1e1e3a;
+      --btn-active: #00ffe720;
+      --shadow: 0 0 30px #00ffe715;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Share Tech Mono', monospace;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,255,231,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,231,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      animation: gridMove 20s linear infinite;
+    }
+
+    @keyframes gridMove {
+      from { background-position: 0 0; }
+      to { background-position: 40px 40px; }
+    }
+
+    .calc-wrapper {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--accent);
+      border-style: solid;
+      z-index: 2;
+    }
+    .corner.tl { top: -2px; left: -2px; border-width: 2px 0 0 2px; }
+    .corner.tr { top: -2px; right: -2px; border-width: 2px 2px 0 0; }
+    .corner.bl { bottom: -2px; left: -2px; border-width: 0 0 2px 2px; }
+    .corner.br { bottom: -2px; right: -2px; border-width: 0 2px 2px 0; }
+
+    .calculator {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 24px;
+      width: 320px;
+      box-shadow: var(--shadow), inset 0 0 60px rgba(0,255,231,0.02);
+      position: relative;
+    }
+
+    .calc-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 9px;
+      letter-spacing: 4px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+    }
+
+    .display {
+      background: #08080f;
+      border: 1px solid var(--muted);
+      border-radius: 2px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .display::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,255,231,0.03) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .display::before {
+      content: '';
+      position: absolute;
+      top: -100%;
+      left: 0; right: 0;
+      height: 40%;
+      background: linear-gradient(transparent, rgba(0,255,231,0.03), transparent);
+      animation: scan 4s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scan {
+      from { top: -40%; }
+      to { top: 110%; }
+    }
+
+    .expression {
+      font-size: 11px;
+      color: var(--muted);
+      min-height: 16px;
+      text-align: right;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: right;
+      letter-spacing: 2px;
+      text-shadow: 0 0 20px var(--accent), 0 0 40px rgba(0,255,231,0.3);
+      transition: all 0.1s ease;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-height: 44px;
+      line-height: 44px;
+    }
+
+    .result.flash { color: var(--accent2); text-shadow: 0 0 20px var(--accent2); }
+    .result.flash-purple { color: var(--accent3); text-shadow: 0 0 20px var(--accent3); }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    button {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      height: 58px;
+      border: 1px solid var(--muted);
+      border-radius: 2px;
+      background: var(--btn-bg);
+      color: var(--text);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.08s;
+      letter-spacing: 1px;
+      outline: none;
+    }
+
+    button::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(0,255,231,0.15), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    button:hover { background: var(--btn-hover); border-color: var(--accent); color: var(--accent); }
+    button:hover::before { opacity: 1; }
+    button:active { transform: scale(0.94); background: var(--btn-active); }
+
+    button.op { color: var(--accent); border-color: rgba(0,255,231,0.3); background: rgba(0,255,231,0.05); }
+    button.op:hover { background: rgba(0,255,231,0.12); border-color: var(--accent); }
+
+    button.eq {
+      background: var(--accent); color: #000; border-color: var(--accent);
+      font-weight: 900; font-size: 16px; box-shadow: 0 0 16px rgba(0,255,231,0.4);
+    }
+    button.eq:hover { background: #00fff2; color: #000; box-shadow: 0 0 28px rgba(0,255,231,0.7); }
+
+    button.clear { color: var(--accent2); border-color: rgba(255,45,120,0.3); background: rgba(255,45,120,0.05); }
+    button.clear:hover { background: rgba(255,45,120,0.12); border-color: var(--accent2); }
+
+    button.zero { grid-column: span 2; }
+
+    .adv-toggle {
+      width: 100%;
+      height: 36px !important;
+      font-size: 10px !important;
+      letter-spacing: 3px;
+      color: var(--accent3) !important;
+      border-color: rgba(162,89,255,0.3) !important;
+      background: rgba(162,89,255,0.05) !important;
+      margin-top: 10px;
+    }
+    .adv-toggle:hover { background: rgba(162,89,255,0.15) !important; border-color: var(--accent3) !important; }
+    .adv-toggle::before { background: radial-gradient(circle at center, rgba(162,89,255,0.15), transparent 70%) !important; }
+
+    /* Advanced panel */
+    .adv-panel {
+      background: var(--panel);
+      border: 1px solid rgba(162,89,255,0.3);
+      border-radius: 4px;
+      padding: 16px;
+      width: 200px;
+      box-shadow: 0 0 20px rgba(162,89,255,0.1);
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .adv-panel.open { display: flex; animation: slideIn 0.2s ease; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .adv-panel-label {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 8px;
+      letter-spacing: 3px;
+      color: var(--accent3);
+      text-align: center;
+      margin-bottom: 4px;
+      opacity: 0.8;
+    }
+
+    .adv-section {
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 6px 0 3px;
+      border-bottom: 1px solid var(--border);
+      margin-top: 2px;
+    }
+
+    .adv-btn {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      height: 40px !important;
+      border: 1px solid rgba(162,89,255,0.25);
+      border-radius: 2px;
+      background: rgba(162,89,255,0.05);
+      color: #c9a0ff;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 1px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px;
+      outline: none;
+    }
+
+    .adv-btn span.fn { color: #c9a0ff; font-size: 12px; }
+    .adv-btn span.desc { color: var(--muted); font-size: 8px; letter-spacing: 0; font-family: 'Share Tech Mono', monospace; }
+
+    .adv-btn:hover { background: rgba(162,89,255,0.15); border-color: var(--accent3); transform: translateX(2px); }
+    .adv-btn:hover span.fn, .adv-btn:hover span.desc { color: var(--accent3); }
+    .adv-btn:active { transform: scale(0.97); }
+    .adv-btn::before { display: none; }
+
+    .adv-btn.two-input { border-color: rgba(0,255,231,0.2); background: rgba(0,255,231,0.03); }
+    .adv-btn.two-input span.fn { color: var(--accent); }
+    .adv-btn.two-input span.desc { color: rgba(0,255,231,0.4); }
+    .adv-btn.two-input:hover { background: rgba(0,255,231,0.1); border-color: var(--accent); }
+    .adv-btn.two-input:hover span.fn, .adv-btn.two-input:hover span.desc { color: var(--accent); }
+
+    .status { display: flex; gap: 6px; margin-bottom: 12px; align-items: center; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+    .dot.active { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse 2s ease-in-out infinite; }
+    .dot.purple { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); animation: pulse 2s 0.5s ease-in-out infinite; }
+
+    .mode-tag {
+      margin-left: auto;
+      font-size: 8px;
+      letter-spacing: 2px;
+      color: var(--accent3);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .mode-tag.show { opacity: 1; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .waiting-dot {
+      display: inline-block;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent3);
+      box-shadow: 0 0 8px var(--accent3);
+      animation: pulse 0.8s ease-in-out infinite;
+      vertical-align: middle;
+      margin-left: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="calc-wrapper" id="wrapper">
+  <div class="corner tl"></div>
+  <div class="corner tr"></div>
+  <div class="corner bl"></div>
+  <div class="corner br"></div>
+
+  <!-- Main Calculator -->
+  <div class="calculator">
+    <div class="calc-label">SYS-CALC // v3.0</div>
+
+    <div class="status">
+      <div class="dot active"></div>
+      <div class="dot"></div>
+      <div class="dot purple" id="advDot" style="display:none"></div>
+      <div class="mode-tag" id="modeTag">ADV MODE ON</div>
+    </div>
+
+    <div class="display">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+
+    <div class="buttons">
+      <button class="clear" onclick="clearAll()">AC</button>
+      <button class="clear" onclick="toggleSign()">+/-</button>
+      <button class="op" onclick="inputPercent()">%</button>
+      <button class="op" onclick="inputOp('/')">÷</button>
+
+      <button onclick="inputNum('7')">7</button>
+      <button onclick="inputNum('8')">8</button>
+      <button onclick="inputNum('9')">9</button>
+      <button class="op" onclick="inputOp('*')">×</button>
+
+      <button onclick="inputNum('4')">4</button>
+      <button onclick="inputNum('5')">5</button>
+      <button onclick="inputNum('6')">6</button>
+      <button class="op" onclick="inputOp('-')">−</button>
+
+      <button onclick="inputNum('1')">1</button>
+      <button onclick="inputNum('2')">2</button>
+      <button onclick="inputNum('3')">3</button>
+      <button class="op" onclick="inputOp('+')">+</button>
+
+      <button class="zero" onclick="inputNum('0')">0</button>
+      <button onclick="inputDot()">.</button>
+      <button class="eq" onclick="calculate()">=</button>
+    </div>
+
+    <button class="adv-toggle" onclick="toggleAdv()" id="advToggleBtn">⟨ ADVANCED FUNCTIONS ⟩</button>
+  </div>
+
+  <!-- Advanced Panel -->
+  <div class="adv-panel" id="advPanel">
+    <div class="adv-panel-label">// ADV FUNCTIONS //</div>
+
+    <div class="adv-section">Power &amp; Roots</div>
+    <button class="adv-btn" onclick="advFn('sqrt')"><span class="fn">√x</span><span class="desc">Square Root</span></button>
+    <button class="adv-btn" onclick="advFn('cbrt')"><span class="fn">∛x</span><span class="desc">Cube Root</span></button>
+    <button class="adv-btn" onclick="advFn('sq')"><span class="fn">x²</span><span class="desc">Square</span></button>
+    <button class="adv-btn" onclick="advFn('cube')"><span class="fn">x³</span><span class="desc">Cube</span></button>
+    <button class="adv-btn two-input" onclick="advFn('pow')"><span class="fn">xʸ</span><span class="desc">x to power y →</span></button>
+    <button class="adv-btn two-input" onclick="advFn('nthrt')"><span class="fn">ʸ√x</span><span class="desc">nth root of x →</span></button>
+
+    <div class="adv-section">Logarithm</div>
+    <button class="adv-btn" onclick="advFn('log')"><span class="fn">log</span><span class="desc">Log base 10</span></button>
+    <button class="adv-btn" onclick="advFn('ln')"><span class="fn">ln</span><span class="desc">Natural Log</span></button>
+    <button class="adv-btn" onclick="advFn('exp')"><span class="fn">eˣ</span><span class="desc">e to power x</span></button>
+
+    <div class="adv-section">Trigonometry</div>
+    <button class="adv-btn" onclick="advFn('sin')"><span class="fn">sin</span><span class="desc">Sine (degrees)</span></button>
+    <button class="adv-btn" onclick="advFn('cos')"><span class="fn">cos</span><span class="desc">Cosine (degrees)</span></button>
+    <button class="adv-btn" onclick="advFn('tan')"><span class="fn">tan</span><span class="desc">Tangent (degrees)</span></button>
+
+    <div class="adv-section">Special</div>
+    <button class="adv-btn" onclick="advFn('fact')"><span class="fn">n!</span><span class="desc">Factorial</span></button>
+    <button class="adv-btn" onclick="advFn('abs')"><span class="fn">|x|</span><span class="desc">Absolute Value</span></button>
+    <button class="adv-btn" onclick="advFn('inv')"><span class="fn">1/x</span><span class="desc">Reciprocal</span></button>
+    <button class="adv-btn" onclick="advFn('pi')"><span class="fn">π</span><span class="desc">Pi = 3.14159...</span></button>
+    <button class="adv-btn" onclick="advFn('e')"><span class="fn">e</span><span class="desc">Euler = 2.71828...</span></button>
+  </div>
+</div>
+
+<script>
+  let current = '0';
+  let operator = null;
+  let prevValue = null;
+  let justCalc = false;
+  let waitingForSecond = null;
+
+  const resultEl = document.getElementById('result');
+  const exprEl = document.getElementById('expression');
+  const advPanel = document.getElementById('advPanel');
+  const advDot = document.getElementById('advDot');
+  const modeTag = document.getElementById('modeTag');
+  let advOpen = false;
+
+  function updateDisplay() {
+    if (waitingForSecond) {
+      resultEl.innerHTML = (current === '0' ? '0' : current) + ' <span class="waiting-dot"></span>';
+      return;
+    }
+    let val = current;
+    if (val !== 'ERR' && !isNaN(parseFloat(val))) {
+      if (val.replace('-','').length > 11) val = parseFloat(val).toExponential(4);
+    }
+    resultEl.textContent = val;
+  }
+
+  function inputNum(n) {
+    if (waitingForSecond) {
+      if (current === '0') current = n;
+      else if (current.length < 10) current += n;
+      updateDisplay(); return;
+    }
+    if (justCalc) { current = n; exprEl.textContent = ''; justCalc = false; }
+    else if (current === '0' || current === '-0') current = (current.startsWith('-') ? '-' : '') + n;
+    else if (current.length < 12) current += n;
+    updateDisplay();
+  }
+
+  function inputDot() {
+    if (waitingForSecond) {
+      if (!current.includes('.')) current += '.';
+      updateDisplay(); return;
+    }
+    if (justCalc) { current = '0.'; justCalc = false; }
+    else if (!current.includes('.')) current += '.';
+    updateDisplay();
+  }
+
+  function inputOp(op) {
+    if (waitingForSecond) return;
+    justCalc = false;
+    if (prevValue !== null && operator) calculate(true);
+    prevValue = parseFloat(current);
+    operator = op;
+    const sym = { '+':'+', '-':'−', '*':'×', '/':'÷' }[op];
+    exprEl.textContent = current + ' ' + sym;
+    current = '0';
+    updateDisplay();
+  }
+
+  function calculate(chained = false) {
+    if (waitingForSecond) { resolveSecond(); return; }
+    if (prevValue === null || !operator) return;
+    const curr = parseFloat(current);
+    let result;
+    switch (operator) {
+      case '+': result = prevValue + curr; break;
+      case '-': result = prevValue - curr; break;
+      case '*': result = prevValue * curr; break;
+      case '/':
+        if (curr === 0) { showErr('DIV/0'); return; }
+        result = prevValue / curr; break;
+    }
+    if (!chained) {
+      const sym = { '+':'+', '-':'−', '*':'×', '/':'÷' }[operator];
+      exprEl.textContent = prevValue + ' ' + sym + ' ' + curr + ' =';
+    }
+    result = parseFloat(result.toPrecision(10));
+    current = String(result);
+    prevValue = chained ? result : null;
+    if (!chained) operator = null;
+    justCalc = true;
+    updateDisplay();
+    if (!chained) flash();
+  }
+
+  function advFn(fn) {
+    const val = parseFloat(current);
+
+    if (fn === 'pow' || fn === 'nthrt') {
+      waitingForSecond = fn;
+      prevValue = val;
+      exprEl.textContent = fn === 'pow'
+        ? val + ' ^ y  →  enter y, press ='
+        : 'y√(' + val + ')  →  enter y, press =';
+      current = '0';
+      updateDisplay(); return;
+    }
+
+    if (fn === 'pi') { current = String(Math.PI); exprEl.textContent = 'π'; justCalc = true; updateDisplay(); return; }
+    if (fn === 'e')  { current = String(Math.E);  exprEl.textContent = 'e'; justCalc = true; updateDisplay(); return; }
+
+    let result, label;
+    switch(fn) {
+      case 'sqrt':  if (val < 0) { showErr('NO REAL'); return; } result = Math.sqrt(val); label = '√('+val+')'; break;
+      case 'cbrt':  result = Math.cbrt(val); label = '∛('+val+')'; break;
+      case 'sq':    result = val*val; label = '('+val+')²'; break;
+      case 'cube':  result = val*val*val; label = '('+val+')³'; break;
+      case 'log':   if (val<=0) { showErr('DOMAIN'); return; } result = Math.log10(val); label = 'log('+val+')'; break;
+      case 'ln':    if (val<=0) { showErr('DOMAIN'); return; } result = Math.log(val); label = 'ln('+val+')'; break;
+      case 'exp':   result = Math.exp(val); label = 'e^('+val+')'; break;
+      case 'sin':   result = Math.sin(val*Math.PI/180); label = 'sin('+val+'°)'; break;
+      case 'cos':   result = Math.cos(val*Math.PI/180); label = 'cos('+val+'°)'; break;
+      case 'tan':   result = Math.tan(val*Math.PI/180); label = 'tan('+val+'°)'; break;
+      case 'fact':  if (val<0||!Number.isInteger(val)||val>170) { showErr('ERR'); return; } result = factorial(val); label = val+'!'; break;
+      case 'abs':   result = Math.abs(val); label = '|'+val+'|'; break;
+      case 'inv':   if (val===0) { showErr('DIV/0'); return; } result = 1/val; label = '1/('+val+')'; break;
+    }
+
+    result = parseFloat(result.toPrecision(10));
+    exprEl.textContent = label + ' =';
+    current = String(result);
+    justCalc = true;
+    updateDisplay();
+    flashPurple();
+  }
+
+  function resolveSecond() {
+    const y = parseFloat(current);
+    const x = prevValue;
+    if (isNaN(y)) return;
+    let result, label;
+    if (waitingForSecond === 'pow') {
+      result = Math.pow(x, y); label = x + ' ^ ' + y + ' =';
+    } else {
+      if (y === 0) { showErr('ERR'); waitingForSecond = null; prevValue = null; return; }
+      result = Math.pow(x, 1/y); label = y + '√('+x+') =';
+    }
+    result = parseFloat(result.toPrecision(10));
+    exprEl.textContent = label;
+    current = String(result);
+    prevValue = null; waitingForSecond = null; justCalc = true;
+    updateDisplay(); flashPurple();
+  }
+
+  function factorial(n) {
+    if (n <= 1) return 1;
+    let r = 1; for (let i = 2; i <= n; i++) r *= i; return r;
+  }
+
+  function showErr(msg) {
+    exprEl.textContent = 'ERROR';
+    current = msg; waitingForSecond = null; prevValue = null; operator = null;
+    updateDisplay(); flash();
+  }
+
+  function flash() {
+    resultEl.classList.add('flash');
+    setTimeout(() => resultEl.classList.remove('flash'), 200);
+  }
+  function flashPurple() {
+    resultEl.classList.add('flash-purple');
+    setTimeout(() => resultEl.classList.remove('flash-purple'), 200);
+  }
+
+  function clearAll() {
+    current = '0'; prevValue = null; operator = null;
+    justCalc = false; waitingForSecond = null;
+    exprEl.textContent = ''; updateDisplay();
+  }
+
+  function toggleSign() {
+    if (current === '0' || waitingForSecond) return;
+    current = current.startsWith('-') ? current.slice(1) : '-' + current;
+    updateDisplay();
+  }
+
+  function inputPercent() {
+    if (waitingForSecond) return;
+    current = String(parseFloat(current) / 100); updateDisplay();
+  }
+
+  function toggleAdv() {
+    advOpen = !advOpen;
+    advPanel.classList.toggle('open', advOpen);
+    advDot.style.display = advOpen ? 'block' : 'none';
+    modeTag.classList.toggle('show', advOpen);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key >= '0' && e.key <= '9') inputNum(e.key);
+    else if (e.key === '.') inputDot();
+    else if (e.key === '+') inputOp('+');
+    else if (e.key === '-') inputOp('-');
+    else if (e.key === '*') inputOp('*');
+    else if (e.key === '/') { e.preventDefault(); inputOp('/'); }
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === 'Backspace') {
+      if (waitingForSecond) return;
+      current = current.length > 1 ? current.slice(0,-1) : '0';
+      updateDisplay();
+    }
+  });
+</script>
+</body>
+</html>
